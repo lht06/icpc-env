@@ -1,0 +1,72 @@
+#!/bin/bash
+
+# 获取脚本目录
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/icpc_lib.sh"
+
+init_icpc
+
+# clean命令实现
+cmd_clean() {
+    # 检查帮助参数
+    if [[ $# -eq 1 && "$1" == "--help" ]]; then
+        echo "🧹 clean - 清理题目文件"
+        echo ""
+        echo "用法:"
+        echo "  clean <problem1> [problem2] ..."
+        echo "  clean --help"
+        echo ""
+        echo "功能:"
+        echo "  • 删除指定题目的所有相关文件"
+        echo "  • 删除 .cpp 源文件和可执行文件"
+        echo "  • 删除 ProblemX/ 测试目录"
+        echo "  • 支持批量清理多个题目"
+        echo ""
+        echo "示例:"
+        echo "  clean A              # 清理A题所有文件"
+        echo "  clean A B C          # 批量清理多个题目"
+        echo ""
+        echo "警告:"
+        echo "  • 此操作不可逆，请谨慎使用"
+        echo "  • 会删除所有相关的代码和测试数据"
+        return 0
+    fi
+    
+    if [[ $# -eq 0 ]]; then
+        error "Usage: clean <problem1> [problem2] ..."
+        return 1
+    fi
+    
+    for problem in "$@"; do
+        validate_problem "$problem" || continue
+        
+        local cpp_file="${problem}.cpp"
+        local exe_file="$problem"
+        local problem_dir="Problem${problem}"
+        
+        local removed=()
+        
+        if [[ -f "$cpp_file" ]]; then
+            rm "$cpp_file"
+            removed+=("$cpp_file")
+        fi
+        
+        if [[ -f "$exe_file" ]]; then
+            rm "$exe_file"
+            removed+=("$exe_file")
+        fi
+        
+        if [[ -d "$problem_dir" ]]; then
+            rm -rf "$problem_dir"
+            removed+=("$problem_dir/")
+        fi
+        
+        if [[ ${#removed[@]} -gt 0 ]]; then
+            success "Cleaned $problem: ${removed[*]}"
+        else
+            warning "Nothing to clean for $problem"
+        fi
+    done
+}
+
+cmd_clean "$@"

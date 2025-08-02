@@ -1,0 +1,130 @@
+#!/bin/bash
+
+# 获取脚本目录
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/icpc_lib.sh"
+
+init_icpc
+
+# pai命令实现
+cmd_pai() {
+    # 检查帮助参数
+    if [[ $# -eq 1 && "$1" == "--help" ]]; then
+        echo "🎲 pai - 自动对拍测试"
+        echo ""
+        echo "用法:"
+        echo "  pai <generator> <standard> <solution>"
+        echo "  pai --help"
+        echo ""
+        echo "功能:"
+        echo "  • 使用数据生成器产生随机测试数据"
+        echo "  • 对比标准程序和待测程序的输出"
+        echo "  • 自动发现算法错误和边界情况"
+        echo "  • 支持大量数据批量测试"
+        echo ""
+        echo "参数说明:"
+        echo "  generator  - 数据生成器程序名"
+        echo "  standard   - 标准程序名 (已知正确)"
+        echo "  solution   - 待测程序名"
+        echo ""
+        echo "示例:"
+        echo "  pai gen std A        # 使用gen生成数据，对比std和A"
+        echo ""
+        echo "注意:"
+        echo "  • 需要三个程序的.cpp文件都存在"
+        echo "  • 默认测试$PAIRS组数据"
+        echo "  • 按Ctrl+C可随时停止测试"
+        return 0
+    fi
+    
+    if [[ $# -ne 3 ]]; then
+        error "Usage: pai <generator> <standard> <solution>"
+        return 1
+    fi
+    
+    local gen="$1"
+    local std="$2" 
+    local sol="$3"
+    
+    # 检查文件存在
+    for prog in "$gen" "$std" "$sol"; do
+        if [[ ! -f "${prog}.cpp" ]]; then
+            error "${prog}.cpp not found"
+            return 1
+        fi
+    done
+    
+    # 编译所有程序
+    compile_msg "Compiling $gen, $std, $sol..."
+    for prog in "$gen" "$std" "$sol"; do
+        if ! CXXFLAGS="$COMPILE_FLAGS" make "$prog" 2>/dev/null; then
+            error "Failed to compile ${prog}.cpp"
+            return 1
+        fi
+    done
+    success "All compiled"
+    
+    echo -e "${PURPLE}🎲 Testing started${NC}"
+    
+    # 创建唯一临时文件
+    local input_file=$(generate_temp_file "pai_input")
+    local std_output_file=$(generate_temp_file "pai_std_output")
+    local sol_output_file=$(generate_temp_file "pai_sol_output")
+    
+    # 对拍循环
+    local failed_case=0
+    for ((i=1; i<=PAIRS; i++)); do
+        # 显示进度
+        local progress=$((i * 50 / PAIRS))
+        local bar=$(printf "%${progress}s" | tr ' ' '=')
+        local empty=$((50 - progress))
+        local empty_bar=$(printf "%${empty}s" | tr ' ' ' ')
+        printf "\r[${bar}${empty_bar}] $i/$PAIRS (%d%%)" $((i * 100 / PAIRS))
+        
+        # 生成数据
+        if ! ./"$gen" > "$input_file" 2>/dev/null; then
+            echo
+            error "Generator failed on case $i"
+            break
+        fi
+        
+        # 运行两个程序
+        if ! timeout $((TIMEOUT/1000))s ./"$std" < "$input_file" > "$std_output_file" 2>/dev/null; then
+            echo
+            error "Standard solution failed on case $i"
+            break
+        fi
+        
+        if ! timeout $((TIMEOUT/1000))s ./"$sol" < "$input_file" > "$sol_output_file" 2>/dev/null; then
+            echo
+            error "Solution failed on case $i"
+            break
+        fi
+        
+        # 比较输出
+        if ! compare_output "$std_output_file" "$sol_output_file"; then
+            echo
+            test_fail "Test case $i failed!"
+            echo "Input:"
+            truncate_output "$input_file" $((OUTPUT_LIMIT / 3))
+            echo "$std output:"
+            truncate_output "$std_output_file" $((OUTPUT_LIMIT / 3))
+            echo "$sol output:"
+            truncate_output "$sol_output_file" $((OUTPUT_LIMIT / 3))
+            failed_case=$i
+            break
+        fi
+    done
+    
+    echo
+    if [[ $failed_case -eq 0 ]]; then
+        success "All $PAIRS test cases passed!"
+    else
+        error "Testing terminated at case $failed_case"
+    fi
+    
+    # 清理临时文件
+    rm -f "$input_file" "$std_output_file" "$sol_output_file"
+}
+
+cmd_pai "$@"

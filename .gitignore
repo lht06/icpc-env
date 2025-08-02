@@ -1,0 +1,50 @@
+# Compiled files
+*.o
+*.obj
+*.exe
+*.out
+*.app
+
+# Test files and directories
+Problem*/
+test_*/
+*.in
+*.ans
+*.out
+
+# Temporary files
+temp.cpp
+*.tmp
+*.temp
+
+# Log files
+*.log
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# User config (contains personal settings)
+.icpc_config
+
+# Backup files
+*.backup
+*.bak
+
+# Runtime generated files
+core
+*.core

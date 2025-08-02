@@ -1,0 +1,60 @@
+#!/bin/bash
+
+# 获取脚本目录
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/icpc_lib.sh"
+
+init_icpc
+
+# add命令实现
+cmd_add() {
+    # 检查帮助参数
+    if [[ $# -eq 1 && "$1" == "--help" ]]; then
+        echo "➕ add - 添加测试用例"
+        echo ""
+        echo "用法:"
+        echo "  add <problem> <test_case1> [test_case2] ..."
+        echo "  add --help"
+        echo ""
+        echo "功能:"
+        echo "  • 为指定题目添加新的测试用例"
+        echo "  • 自动创建 .in、.ans、.out 文件"
+        echo "  • 支持批量添加多个测试点"
+        echo ""
+        echo "示例:"
+        echo "  add A A2             # 为A题添加A2测试点"
+        echo "  add A A2 A3 A4       # 批量添加多个测试点"
+        echo ""
+        echo "注意:"
+        echo "  • 需要先运行 build <problem> 创建题目环境"
+        echo "  • 文件创建后需要手动编辑输入和答案"
+        return 0
+    fi
+    
+    if [[ $# -lt 2 ]]; then
+        error "Usage: add <problem> <test_case1> [test_case2] ..."
+        return 1
+    fi
+    
+    local problem="$1"
+    shift
+    validate_problem "$problem" || return 1
+    
+    local problem_dir="Problem${problem}"
+    
+    if [[ ! -d "$problem_dir" ]]; then
+        error "Problem directory $problem_dir not found. Run 'build $problem' first."
+        return 1
+    fi
+    
+    for test_case in "$@"; do
+        local input_file="$problem_dir/${test_case}.in"
+        local ans_file="$problem_dir/${test_case}.ans"
+        local out_file="$problem_dir/${test_case}.out"
+        
+        touch "$input_file" "$ans_file" "$out_file"
+        success "Added test case $test_case"
+    done
+}
+
+cmd_add "$@"

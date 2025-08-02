@@ -1,0 +1,84 @@
+#!/bin/bash
+
+# 获取脚本目录
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/icpc_lib.sh"
+
+init_icpc
+
+# settings命令实现
+cmd_settings() {
+    # 检查帮助参数
+    if [[ $# -eq 1 && "$1" == "--help" ]]; then
+        echo "⚙️ settings - 配置管理"
+        echo ""
+        echo "用法:"
+        echo "  settings                    # 查看当前配置"
+        echo "  settings <setting> <value>  # 修改配置"
+        echo "  settings --help"
+        echo ""
+        echo "可配置项:"
+        echo "  timeout <ms>       - 程序运行超时时间(毫秒)"
+        echo "  pairs <count>      - 对拍测试数据组数"
+        echo "  output <bytes>     - 输出截断字节数"
+        echo ""
+        echo "示例:"
+        echo "  settings                    # 查看所有配置"
+        echo "  settings timeout 3000       # 设置超时3秒"
+        echo "  settings pairs 5000         # 设置对拍5000组"
+        echo "  settings output 4096        # 设置输出截断4096字节"
+        echo ""
+        echo "默认配置:"
+        echo "  Timeout: 2000ms"
+        echo "  Pairs: 10000"
+        echo "  Output limit: 2048 bytes"
+        echo "  Compile flags: -std=c++20 -O2 -Wall"
+        return 0
+    fi
+    
+    if [[ $# -eq 0 ]]; then
+        echo -e "${CYAN}⚙️  Current settings:${NC}"
+        echo "Timeout: ${TIMEOUT}ms"
+        echo "Test cases: $PAIRS"
+        echo "Compile flags: $COMPILE_FLAGS"
+        echo "Output limit: ${OUTPUT_LIMIT} bytes"
+    elif [[ $# -eq 2 ]]; then
+        case "$1" in
+            "timeout")
+                if [[ "$2" =~ ^[0-9]+$ ]]; then
+                    TIMEOUT="$2"
+                    save_config
+                    success "Timeout set to ${TIMEOUT}ms"
+                else
+                    error "Invalid timeout value: $2"
+                fi
+                ;;
+            "pairs")
+                if [[ "$2" =~ ^[0-9]+$ ]]; then
+                    PAIRS="$2"
+                    save_config
+                    success "Test cases set to $PAIRS"
+                else
+                    error "Invalid pairs value: $2"
+                fi
+                ;;
+            "output")
+                if [[ "$2" =~ ^[0-9]+$ ]]; then
+                    OUTPUT_LIMIT="$2"
+                    save_config
+                    success "Output limit set to ${OUTPUT_LIMIT} bytes"
+                else
+                    error "Invalid output limit: $2"
+                fi
+                ;;
+            *)
+                error "Unknown setting: $1"
+                echo "Available settings: timeout, pairs, output"
+                ;;
+        esac
+    else
+        error "Usage: settings [setting_name value]"
+    fi
+}
+
+cmd_settings "$@"

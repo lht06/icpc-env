@@ -1,0 +1,14 @@
+# ICPC Environment Configuration Example
+# Copy this file to ~/.icpc_config and modify as needed
+
+# Program execution timeout in milliseconds
+TIMEOUT=2000
+
+# Number of test pairs for pai (对拍) command
+PAIRS=10000
+
+# Output truncation limit in bytes
+OUTPUT_LIMIT=2048
+
+# Compilation flags for g++
+COMPILE_FLAGS="-std=c++20 -O2 -Wall"

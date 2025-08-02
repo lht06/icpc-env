@@ -1,0 +1,71 @@
+#!/bin/bash
+
+# 获取脚本目录
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/icpc_lib.sh"
+
+init_icpc
+
+# build命令实现
+cmd_build() {
+    # 检查帮助参数
+    if [[ $# -eq 1 && "$1" == "--help" ]]; then
+        echo "📚 build - 创建题目环境"
+        echo ""
+        echo "用法:"
+        echo "  build <problem1> [problem2] ..."
+        echo "  build --help"
+        echo ""
+        echo "功能:"
+        echo "  • 创建 problem.cpp 文件 (从 temp.cpp 复制内容)"
+        echo "  • 创建 ProblemX/ 测试目录"
+        echo "  • 创建初始测试文件 (X1.in, X1.ans, X1.out)"
+        echo ""
+        echo "示例:"
+        echo "  build A              # 创建A题环境"
+        echo "  build A B C          # 批量创建多个题目"
+        echo ""
+        echo "注意:"
+        echo "  • 已存在的文件不会被覆盖"
+        echo "  • temp.cpp 不存在时创建空cpp文件"
+        return 0
+    fi
+    
+    if [[ $# -eq 0 ]]; then
+        error "Usage: build <problem1> [problem2] ..."
+        return 1
+    fi
+    
+    for problem in "$@"; do
+        validate_problem "$problem" || continue
+        
+        local cpp_file="${problem}.cpp"
+        local problem_dir="Problem${problem}"
+        
+        # 创建cpp文件
+        if [[ -f "$cpp_file" ]]; then
+            warning "$cpp_file already exists, skipping"
+        else
+            if [[ -f "temp.cpp" ]]; then
+                cp "temp.cpp" "$cpp_file"
+                success "Created $cpp_file from template"
+            else
+                touch "$cpp_file"
+                success "Created empty $cpp_file"
+            fi
+        fi
+        
+        # 创建测试目录
+        if [[ -d "$problem_dir" ]]; then
+            warning "$problem_dir already exists, skipping"
+        else
+            mkdir -p "$problem_dir"
+            touch "$problem_dir/${problem}1.in"
+            touch "$problem_dir/${problem}1.ans"
+            touch "$problem_dir/${problem}1.out"
+            success "Created $problem_dir with test files"
+        fi
+    done
+}
+
+cmd_build "$@"

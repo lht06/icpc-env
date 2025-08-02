@@ -1,0 +1,85 @@
+#!/bin/bash
+
+# 获取脚本目录
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/icpc_lib.sh"
+
+init_icpc
+
+# make命令实现
+cmd_make() {
+    # 检查帮助参数
+    if [[ $# -eq 1 && "$1" == "--help" ]]; then
+        echo "🔨 make - 增量编译C++程序"
+        echo ""
+        echo "用法:"
+        echo "  make [problem]"
+        echo "  make --help"
+        echo ""
+        echo "功能:"
+        echo "  • 使用系统make进行增量编译"
+        echo "  • 自动设置C++20标准和O2优化"
+        echo "  • 显示编译时间和警告信息"
+        echo "  • 未修改文件快速跳过编译"
+        echo ""
+        echo "示例:"
+        echo "  make A               # 编译A.cpp为可执行文件A"
+        echo "  make                 # 自动检测当前目录唯一cpp文件"
+        echo ""
+        echo "编译参数:"
+        echo "  CXXFLAGS=\"-std=c++20 -O2 -Wall\""
+        return 0
+    fi
+    
+    local problem=""
+    
+    if [[ $# -eq 0 ]]; then
+        # 默认编译：寻找cpp文件
+        local cpp_files=(*.cpp)
+        if [[ ${#cpp_files[@]} -eq 1 && "${cpp_files[0]}" != "*.cpp" ]]; then
+            problem="${cpp_files[0]%.cpp}"
+        else
+            error "Multiple or no cpp files found. Please specify: make <problem>"
+            return 1
+        fi
+    else
+        problem="$1"
+        validate_problem "$problem" || return 1
+    fi
+    
+    local cpp_file="${problem}.cpp"
+    local exe_file="$problem"
+    
+    if [[ ! -f "$cpp_file" ]]; then
+        error "$cpp_file not found"
+        return 1
+    fi
+    
+    compile_msg "Compiling $cpp_file..."
+    local start_time=$(date +%s%3N)
+    
+    # 使用系统make的内置规则，无需Makefile
+    # make的内置规则会自动处理 .cpp -> 可执行文件 的编译
+    disable_error_trap
+    if CXXFLAGS="$COMPILE_FLAGS" /usr/bin/make "$exe_file" 2>"$COMPILE_ERROR_FILE"; then
+        local end_time=$(date +%s%3N)
+        local duration=$((end_time - start_time))
+        success "Compiled successfully (${duration}ms)"
+        
+        # 显示编译警告
+        if [[ -s "$COMPILE_ERROR_FILE" ]]; then
+            warning "Compile warnings:"
+            highlight_compile_errors "$COMPILE_ERROR_FILE"
+        fi
+        enable_error_trap
+    else
+        error "Compilation failed:"
+        highlight_compile_errors "$COMPILE_ERROR_FILE"
+        enable_error_trap
+        return 1
+    fi
+    
+    rm -f "$COMPILE_ERROR_FILE"
+}
+
+cmd_make "$@"
